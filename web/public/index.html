@@ -138,18 +138,38 @@
             <input type="hidden" id="layout-select" value="table">
           </div>
 
-          <!-- Advanced Toggles -->
-          <div class="control-group toggle-group">
-            <label class="switch-control">
-              <input type="checkbox" id="preserve-styles" checked>
-              <span class="switch-slider"></span>
-              <span class="switch-text">Preserve Bold Headwords &amp; Citations</span>
-            </label>
-            <label class="switch-control">
-              <input type="checkbox" id="force-ocr">
-              <span class="switch-slider"></span>
-              <span class="switch-text">Force OCR (Bypass Text Layer)</span>
-            </label>
+          <!-- Advanced Options (Toggle Cards) -->
+          <div class="control-group">
+            <label>Advanced Engine Options</label>
+            <div class="toggle-cards-grid">
+              <label class="toggle-card" for="preserve-styles">
+                <div class="toggle-card-info">
+                  <div class="toggle-icon-wrap bg-violet">✨</div>
+                  <div class="toggle-text-wrap">
+                    <span class="toggle-card-title">Preserve Formatting</span>
+                    <span class="toggle-card-desc">Bold headwords &amp; italic citations</span>
+                  </div>
+                </div>
+                <div class="switch-wrap">
+                  <input type="checkbox" id="preserve-styles" checked>
+                  <span class="switch-slider"></span>
+                </div>
+              </label>
+
+              <label class="toggle-card" for="force-ocr">
+                <div class="toggle-card-info">
+                  <div class="toggle-icon-wrap bg-amber">🔍</div>
+                  <div class="toggle-text-wrap">
+                    <span class="toggle-card-title">Force OCR Mode</span>
+                    <span class="toggle-card-desc">Scan pixels even if text layer exists</span>
+                  </div>
+                </div>
+                <div class="switch-wrap">
+                  <input type="checkbox" id="force-ocr">
+                  <span class="switch-slider"></span>
+                </div>
+              </label>
+            </div>
           </div>
         </div>
 
