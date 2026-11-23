@@ -87,12 +87,18 @@ app.post('/api/extract', upload.single('file'), async (req, res) => {
       sseListeners.delete(jobId);
     }
 
+    const avgConf = result.pages.length > 0
+      ? Math.round(result.pages.reduce((acc, p) => acc + (p.confidence || 0), 0) / result.pages.length)
+      : 0;
+
     res.json({
       success: true,
       outputPath: result.outputPath,
       downloadUrl: `/api/download?path=${encodeURIComponent(result.outputPath)}`,
       totalPagesProcessed: result.totalPagesProcessed,
       totalEntriesExtracted: result.totalEntriesExtracted,
+      averageConfidence: avgConf,
+      qualityRating: avgConf >= 85 ? 'High' : avgConf >= 70 ? 'Medium' : 'Low',
       preview: result.pages.flatMap(p => p.entries).slice(0, 10).map(e => ({
         english: e.english.text,
         tamil: e.tamil.text

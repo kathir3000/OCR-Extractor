@@ -40,16 +40,20 @@ export interface PairedEntry {
 
 export type ExtractionTrack = 'text-layer' | 'digital' | 'ocr';
 
+export type QualityRating = 'high' | 'medium' | 'low';
+
 export interface PageExtractionResult {
   pageNumber: number;
   trackUsed: ExtractionTrack;
   entries: PairedEntry[];
   unpairedBlocks?: TextBlock[];
+  confidence?: number;
+  qualityRating?: QualityRating;
 }
 
 export interface ExtractionOptions {
   pages?: string;
-  format?: 'docx' | 'txt';
+  format?: 'docx' | 'txt' | 'md' | 'rtf';
   lang?: string;
   dpi?: number;
   preserveStyles?: boolean;

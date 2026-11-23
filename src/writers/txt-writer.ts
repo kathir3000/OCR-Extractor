@@ -18,7 +18,8 @@ export async function writeTxt(
   const lines: string[] = [];
 
   for (const page of results) {
-    lines.push(`=== Page ${page.pageNumber} ===\n`);
+    const confTag = page.confidence ? ` (OCR Quality: ${page.confidence}% - ${page.qualityRating?.toUpperCase()})` : '';
+    lines.push(`=== Page ${page.pageNumber}${confTag} ===\n`);
 
     for (const entry of page.entries) {
       if (entry.english.text.trim()) {

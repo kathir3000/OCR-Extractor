@@ -72,7 +72,8 @@ describe('Express Server Web Endpoints (Phase 3)', () => {
     const downloadRes = await fetch(`${baseUrl}${extractJson.downloadUrl}`);
     expect(downloadRes.status).toBe(200);
     const downloadedText = await downloadRes.text();
-    expect(downloadedText).toContain('=== Page 1 ===');
+    expect(downloadedText).toContain('=== Page 1');
+    expect(downloadedText).toContain('OCR Quality:');
     expect(downloadedText.toLowerCase()).toContain('baby');
 
     // Cleanup generated file

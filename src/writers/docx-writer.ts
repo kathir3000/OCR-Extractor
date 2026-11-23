@@ -33,10 +33,11 @@ export async function writeDocx(
   const children: (Paragraph | Table)[] = [];
 
   for (const page of results) {
+    const confText = page.confidence ? ` (OCR Quality: ${page.confidence}% - ${page.qualityRating?.toUpperCase()})` : '';
     // Page Header
     children.push(
       new Paragraph({
-        text: `Page ${page.pageNumber}`,
+        text: `Page ${page.pageNumber}${confText}`,
         heading: HeadingLevel.HEADING_2,
         spacing: { before: 240, after: 120 }
       })

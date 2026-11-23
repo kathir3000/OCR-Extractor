@@ -39,6 +39,8 @@
             <select id="format-select">
               <option value="docx" selected>DOCX (Word Document)</option>
               <option value="txt">TXT (Plain Text)</option>
+              <option value="md">MD (Markdown)</option>
+              <option value="rtf">RTF (Rich Text Format)</option>
             </select>
           </div>
 
@@ -78,6 +80,7 @@
         <div class="stats-grid">
           <div><span class="stat-num" id="stat-pages">0</span> Pages Processed</div>
           <div><span class="stat-num" id="stat-entries">0</span> Entries Paired</div>
+          <div style="grid-column: span 2;"><span class="stat-num" id="stat-confidence">0%</span> Average OCR Confidence (<span id="stat-quality">High</span>)</div>
         </div>
 
         <div class="preview-box">

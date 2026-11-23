@@ -15,6 +15,8 @@ import { splitIntoColumns } from './column-splitter.js';
 import { pairEntries } from './entry-pairer.js';
 import { writeDocx } from '../writers/docx-writer.js';
 import { writeTxt } from '../writers/txt-writer.js';
+import { writeMd } from '../writers/md-writer.js';
+import { writeRtf } from '../writers/rtf-writer.js';
 
 export interface PipelineResult {
   outputPath: string;
@@ -143,11 +145,26 @@ export async function runPipeline(
     const { leftBlocks, rightBlocks } = splitIntoColumns(textItems);
     const pairing = pairEntries(leftBlocks, rightBlocks, pageNum);
 
+    const confidences = textItems
+      .map(i => i.confidence)
+      .filter((c): c is number => typeof c === 'number' && c > 0);
+    const avgConfidence = confidences.length > 0
+      ? Math.round(confidences.reduce((a, b) => a + b, 0) / confidences.length)
+      : (detection.hasTextLayer ? 100 : 85);
+
+    const qualityRating: 'high' | 'medium' | 'low' = avgConfidence >= 85
+      ? 'high'
+      : avgConfidence >= 70
+        ? 'medium'
+        : 'low';
+
     const pageResult: PageExtractionResult = {
       pageNumber: pageNum,
       trackUsed: detection.track,
       entries: pairing.pairedEntries,
-      unpairedBlocks: pairing.unpairedRight
+      unpairedBlocks: pairing.unpairedRight,
+      confidence: avgConfidence,
+      qualityRating
     };
 
     pageResults.push(pageResult);
@@ -164,6 +181,10 @@ export async function runPipeline(
 
   if (format === 'docx') {
     await writeDocx(pageResults, outputPath, { layout, preserveStyles });
+  } else if (format === 'md') {
+    await writeMd(pageResults, outputPath, { layout, preserveStyles });
+  } else if (format === 'rtf') {
+    await writeRtf(pageResults, outputPath, { layout, preserveStyles });
   } else {
     await writeTxt(pageResults, outputPath);
   }

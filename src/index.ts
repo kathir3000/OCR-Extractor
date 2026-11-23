@@ -8,3 +8,5 @@ export * from './core/column-splitter.js';
 export * from './core/entry-pairer.js';
 export * from './writers/docx-writer.js';
 export * from './writers/txt-writer.js';
+export * from './writers/md-writer.js';
+export * from './writers/rtf-writer.js';

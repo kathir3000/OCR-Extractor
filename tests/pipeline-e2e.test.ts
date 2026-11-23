@@ -24,7 +24,8 @@ describe('Pipeline End-to-End (Phase 1)', () => {
     expect(exists).toBe(true);
 
     const content = await fs.readFile(output, 'utf8');
-    expect(content).toContain('=== Page 1 ===');
+    expect(content).toContain('=== Page 1');
+    expect(content).toContain('OCR Quality:');
     expect(content.toLowerCase()).toContain('baby');
 
     // cleanup

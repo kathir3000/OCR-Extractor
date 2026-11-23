@@ -114,6 +114,10 @@ document.addEventListener('DOMContentLoaded', () => {
       // Populate results
       statPages.textContent = data.totalPagesProcessed;
       statEntries.textContent = data.totalEntriesExtracted;
+      const statConf = document.getElementById('stat-confidence');
+      const statQual = document.getElementById('stat-quality');
+      if (statConf) statConf.textContent = `${data.averageConfidence}%`;
+      if (statQual) statQual.textContent = `${data.qualityRating} Quality`;
 
       previewBody.innerHTML = '';
       if (data.preview && data.preview.length > 0) {
