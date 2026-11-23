@@ -7,101 +7,292 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
-  <div class="container">
-    <header>
-      <h1>📄 OCR-Extractor</h1>
-      <p class="subtitle">Offline Bilingual (English &amp; Tamil) Document Text Extractor</p>
+  <div class="app-layout">
+    <!-- Top Navigation Bar -->
+    <header class="app-header">
+      <div class="brand">
+        <div class="brand-icon">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+            <polyline points="14 2 14 8 20 8"></polyline>
+            <line x1="16" y1="13" x2="8" y2="13"></line>
+            <line x1="16" y1="17" x2="8" y2="17"></line>
+            <polyline points="10 9 9 9 8 9"></polyline>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>OCR-Extractor</h1>
+          <span class="brand-badge">Offline Bilingual Engine</span>
+        </div>
+      </div>
+      <div class="header-status">
+        <span class="status-indicator"></span>
+        <span class="status-text">Local Tesseract WASM Ready</span>
+      </div>
     </header>
 
-    <main>
-      <!-- Upload Card -->
-      <section class="card upload-card" id="drop-zone">
-        <input type="file" id="file-input" accept=".pdf,.png,.jpg,.jpeg,.tiff,.bmp" hidden>
-        <div class="drop-content">
-          <div class="upload-icon">📁</div>
-          <p class="drop-text">Drag &amp; drop PDF or Image here</p>
-          <p class="sub-drop-text">or <span class="browse-link">browse files</span> from your computer</p>
-          <div id="selected-file" class="selected-file hidden"></div>
+    <main class="main-content">
+      <!-- Upload & Configuration Section -->
+      <section class="card config-panel" id="input-section">
+        <!-- Dropzone -->
+        <div class="dropzone" id="drop-zone">
+          <input type="file" id="file-input" accept=".pdf,.png,.jpg,.jpeg,.tiff,.bmp" hidden>
+          <div class="dropzone-empty" id="dropzone-empty">
+            <div class="drop-illustration">
+              <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+            </div>
+            <p class="drop-prompt">Drag &amp; drop PDF or Image here</p>
+            <p class="drop-subtext">Supports scanned or digital PDF, JPG, PNG, TIFF · <span class="browse-action">Browse files</span></p>
+          </div>
+
+          <!-- Selected File Card -->
+          <div class="file-card hidden" id="file-card">
+            <div class="file-card-preview" id="file-preview-thumbnail">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path>
+                <polyline points="14 2 14 8 20 8"></polyline>
+              </svg>
+            </div>
+            <div class="file-card-info">
+              <div class="file-card-name" id="file-name">filename.pdf</div>
+              <div class="file-card-meta">
+                <span class="badge" id="file-type-badge">PDF</span>
+                <span id="file-size-text">0.0 MB</span>
+              </div>
+            </div>
+            <button type="button" class="btn-icon" id="remove-file-btn" title="Remove file">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <line x1="18" y1="6" x2="6" y2="18"></line>
+                <line x1="6" y1="6" x2="18" y2="18"></line>
+              </svg>
+            </button>
+          </div>
         </div>
-      </section>
 
-      <!-- Options Card -->
-      <section class="card options-card">
-        <h3>Extraction Settings</h3>
-        <div class="grid-form">
-          <div class="form-group">
-            <label for="pages-input">Page Range</label>
-            <input type="text" id="pages-input" placeholder="all or e.g. 1-5, 8" value="all">
+        <!-- Controls Grid -->
+        <div class="controls-container">
+          <!-- Page Range -->
+          <div class="control-group">
+            <div class="control-header">
+              <label for="pages-input">Page Range</label>
+              <div class="preset-pills">
+                <button type="button" class="pill-btn active" data-range="all">All</button>
+                <button type="button" class="pill-btn" data-range="1-5">1–5</button>
+                <button type="button" class="pill-btn" data-range="1-10">1–10</button>
+              </div>
+            </div>
+            <input type="text" id="pages-input" class="text-input" placeholder="e.g. 1-5, 8, 12-15" value="all">
           </div>
 
-          <div class="form-group">
-            <label for="format-select">Output Format</label>
-            <select id="format-select">
-              <option value="docx" selected>DOCX (Word Document)</option>
-              <option value="txt">TXT (Plain Text)</option>
-              <option value="md">MD (Markdown)</option>
-              <option value="rtf">RTF (Rich Text Format)</option>
-            </select>
+          <!-- Format Selector Tiles -->
+          <div class="control-group">
+            <label>Output Format</label>
+            <div class="format-tiles" id="format-tiles">
+              <div class="tile active" data-format="docx">
+                <span class="tile-icon">📘</span>
+                <span class="tile-label">DOCX</span>
+                <span class="tile-desc">Word Table</span>
+              </div>
+              <div class="tile" data-format="txt">
+                <span class="tile-icon">📄</span>
+                <span class="tile-label">TXT</span>
+                <span class="tile-desc">Plain Text</span>
+              </div>
+              <div class="tile" data-format="md">
+                <span class="tile-icon">📝</span>
+                <span class="tile-label">MD</span>
+                <span class="tile-desc">Markdown</span>
+              </div>
+              <div class="tile" data-format="rtf">
+                <span class="tile-icon">📑</span>
+                <span class="tile-label">RTF</span>
+                <span class="tile-desc">Rich Text</span>
+              </div>
+            </div>
+            <input type="hidden" id="format-select" value="docx">
           </div>
 
-          <div class="form-group">
-            <label for="layout-select">DOCX Layout</label>
-            <select id="layout-select">
-              <option value="table" selected>Two-Column Table (English ↔ Tamil)</option>
-              <option value="sequential">Sequential Interleaved</option>
-            </select>
+          <!-- Layout Mode Selection -->
+          <div class="control-group">
+            <label>Layout Style</label>
+            <div class="layout-toggle">
+              <label class="layout-option active">
+                <input type="radio" name="layout-mode" value="table" checked>
+                <div class="layout-content">
+                  <span class="layout-title">Two-Column Table</span>
+                  <span class="layout-sub">Side-by-side English ↔ Tamil alignment</span>
+                </div>
+              </label>
+              <label class="layout-option">
+                <input type="radio" name="layout-mode" value="sequential">
+                <div class="layout-content">
+                  <span class="layout-title">Sequential Interleaved</span>
+                  <span class="layout-sub">Alternating term and definition paragraphs</span>
+                </div>
+              </label>
+            </div>
+            <input type="hidden" id="layout-select" value="table">
           </div>
 
-          <div class="form-group checkbox-group">
-            <label class="checkbox-label">
-              <input type="checkbox" id="preserve-styles"> Preserve Bold/Italic Styles
+          <!-- Advanced Toggles -->
+          <div class="control-group toggle-group">
+            <label class="switch-control">
+              <input type="checkbox" id="preserve-styles" checked>
+              <span class="switch-slider"></span>
+              <span class="switch-text">Preserve Bold Headwords &amp; Citations</span>
             </label>
-            <label class="checkbox-label">
-              <input type="checkbox" id="force-ocr"> Force OCR (Skip Text Layer)
+            <label class="switch-control">
+              <input type="checkbox" id="force-ocr">
+              <span class="switch-slider"></span>
+              <span class="switch-text">Force OCR (Bypass Text Layer)</span>
             </label>
           </div>
         </div>
 
-        <button id="extract-btn" class="primary-btn" disabled>🚀 Start Extraction</button>
+        <!-- Action Button -->
+        <div class="action-footer">
+          <button id="extract-btn" class="btn-primary" disabled>
+            <span class="btn-icon">⚡</span>
+            <span>Extract &amp; Pair Document</span>
+          </button>
+        </div>
       </section>
 
-      <!-- Progress Card -->
-      <section id="progress-card" class="card hidden">
-        <h3>Processing Document</h3>
-        <div class="progress-bar-container">
-          <div id="progress-bar" class="progress-bar" style="width: 0%;"></div>
+      <!-- Processing Progress Section -->
+      <section id="progress-card" class="card progress-panel hidden">
+        <div class="progress-header">
+          <div class="progress-title-wrap">
+            <div class="spinner-pulse"></div>
+            <div>
+              <h3>Processing Document</h3>
+              <p id="progress-status" class="progress-subtitle">Initializing pipeline...</p>
+            </div>
+          </div>
+          <div class="progress-meta">
+            <span class="timer-badge" id="elapsed-timer">00:00</span>
+            <span class="progress-percent" id="progress-percent">0%</span>
+          </div>
         </div>
-        <p id="progress-status" class="progress-status">Initializing...</p>
+
+        <div class="progress-track">
+          <div id="progress-bar" class="progress-fill" style="width: 0%;"></div>
+        </div>
+
+        <!-- 4-Stage Stepper -->
+        <div class="pipeline-stepper">
+          <div class="step-item active" id="step-detect">
+            <div class="step-dot"></div>
+            <span>Detect</span>
+          </div>
+          <div class="step-item" id="step-enhance">
+            <div class="step-dot"></div>
+            <span>Preprocess</span>
+          </div>
+          <div class="step-item" id="step-ocr">
+            <div class="step-dot"></div>
+            <span>OCR Recognize</span>
+          </div>
+          <div class="step-item" id="step-pair">
+            <div class="step-dot"></div>
+            <span>Pair &amp; Write</span>
+          </div>
+        </div>
       </section>
 
-      <!-- Results Card -->
-      <section id="result-card" class="card hidden">
-        <h3>✅ Extraction Complete</h3>
-        <div class="stats-grid">
-          <div><span class="stat-num" id="stat-pages">0</span> Pages Processed</div>
-          <div><span class="stat-num" id="stat-entries">0</span> Entries Paired</div>
-          <div style="grid-column: span 2;"><span class="stat-num" id="stat-confidence">0%</span> Average OCR Confidence (<span id="stat-quality">High</span>)</div>
+      <!-- Results & Preview Section -->
+      <section id="result-card" class="card result-panel hidden">
+        <div class="result-header">
+          <div>
+            <div class="result-badge-wrap">
+              <span class="badge badge-success">Extraction Complete</span>
+              <span class="badge" id="quality-pill">High Quality (91%)</span>
+            </div>
+            <h2>Extracted Results</h2>
+          </div>
+          <div class="result-actions">
+            <a id="download-btn" class="btn-download" href="#" target="_blank">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="7 10 12 15 17 10"></polyline>
+                <line x1="12" y1="15" x2="12" y2="3"></line>
+              </svg>
+              <span>Download File</span>
+            </a>
+            <button type="button" class="btn-secondary" id="copy-all-btn">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+              </svg>
+              <span>Copy All</span>
+            </button>
+          </div>
         </div>
 
-        <div class="preview-box">
-          <h4>Preview (First few entries):</h4>
-          <table class="preview-table" id="preview-table">
-            <thead>
-              <tr>
-                <th>English</th>
-                <th>Tamil</th>
-              </tr>
-            </thead>
-            <tbody id="preview-body"></tbody>
-          </table>
+        <!-- Metric Badges -->
+        <div class="metric-row">
+          <div class="metric-card">
+            <span class="metric-label">Pages Processed</span>
+            <span class="metric-value" id="stat-pages">0</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Paired Entries</span>
+            <span class="metric-value" id="stat-entries">0</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Avg OCR Confidence</span>
+            <span class="metric-value" id="stat-confidence">0%</span>
+          </div>
+          <div class="metric-card">
+            <span class="metric-label">Output Format</span>
+            <span class="metric-value text-accent" id="stat-format">DOCX</span>
+          </div>
         </div>
 
-        <a id="download-btn" class="primary-btn download-btn" href="#" target="_blank">⬇️ Download File</a>
+        <!-- Interactive Preview -->
+        <div class="preview-container">
+          <div class="preview-toolbar">
+            <div class="preview-tabs">
+              <button class="preview-tab active" data-tab="table">Table View</button>
+              <button class="preview-tab" data-tab="raw">Raw Text</button>
+            </div>
+            <div class="search-box">
+              <input type="text" id="preview-search" placeholder="Filter entries...">
+            </div>
+          </div>
+
+          <!-- Table Tab -->
+          <div class="tab-pane active" id="tab-table">
+            <div class="table-responsive">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th style="width: 50%;">English Term &amp; Definitions</th>
+                    <th style="width: 50%;">Tamil Meaning (பொருள்)</th>
+                  </tr>
+                </thead>
+                <tbody id="preview-body"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <!-- Raw Tab -->
+          <div class="tab-pane" id="tab-raw">
+            <pre class="raw-preview-box" id="raw-preview-content"></pre>
+          </div>
+        </div>
+
+        <div class="restart-prompt">
+          <button type="button" class="btn-text" id="restart-btn">← Extract Another Document</button>
+        </div>
       </section>
     </main>
 
-    <footer>
-      <p>100% Offline · Zero Cloud Calls · Privacy Preserved</p>
+    <footer class="app-footer">
+      <p>100% Offline Architecture · Zero External Network Calls · Private Local Processing</p>
     </footer>
   </div>
 
