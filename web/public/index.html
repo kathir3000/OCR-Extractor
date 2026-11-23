@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>OCR-Extractor | Offline Bilingual Text Extractor</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>📄 OCR-Extractor</h1>
+      <p class="subtitle">Offline Bilingual (English &amp; Tamil) Document Text Extractor</p>
+    </header>
+
+    <main>
+      <!-- Upload Card -->
+      <section class="card upload-card" id="drop-zone">
+        <input type="file" id="file-input" accept=".pdf,.png,.jpg,.jpeg,.tiff,.bmp" hidden>
+        <div class="drop-content">
+          <div class="upload-icon">📁</div>
+          <p class="drop-text">Drag &amp; drop PDF or Image here</p>
+          <p class="sub-drop-text">or <span class="browse-link">browse files</span> from your computer</p>
+          <div id="selected-file" class="selected-file hidden"></div>
+        </div>
+      </section>
+
+      <!-- Options Card -->
+      <section class="card options-card">
+        <h3>Extraction Settings</h3>
+        <div class="grid-form">
+          <div class="form-group">
+            <label for="pages-input">Page Range</label>
+            <input type="text" id="pages-input" placeholder="all or e.g. 1-5, 8" value="all">
+          </div>
+
+          <div class="form-group">
+            <label for="format-select">Output Format</label>
+            <select id="format-select">
+              <option value="docx" selected>DOCX (Word Document)</option>
+              <option value="txt">TXT (Plain Text)</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="layout-select">DOCX Layout</label>
+            <select id="layout-select">
+              <option value="table" selected>Two-Column Table (English ↔ Tamil)</option>
+              <option value="sequential">Sequential Interleaved</option>
+            </select>
+          </div>
+
+          <div class="form-group checkbox-group">
+            <label class="checkbox-label">
+              <input type="checkbox" id="preserve-styles"> Preserve Bold/Italic Styles
+            </label>
+            <label class="checkbox-label">
+              <input type="checkbox" id="force-ocr"> Force OCR (Skip Text Layer)
+            </label>
+          </div>
+        </div>
+
+        <button id="extract-btn" class="primary-btn" disabled>🚀 Start Extraction</button>
+      </section>
+
+      <!-- Progress Card -->
+      <section id="progress-card" class="card hidden">
+        <h3>Processing Document</h3>
+        <div class="progress-bar-container">
+          <div id="progress-bar" class="progress-bar" style="width: 0%;"></div>
+        </div>
+        <p id="progress-status" class="progress-status">Initializing...</p>
+      </section>
+
+      <!-- Results Card -->
+      <section id="result-card" class="card hidden">
+        <h3>✅ Extraction Complete</h3>
+        <div class="stats-grid">
+          <div><span class="stat-num" id="stat-pages">0</span> Pages Processed</div>
+          <div><span class="stat-num" id="stat-entries">0</span> Entries Paired</div>
+        </div>
+
+        <div class="preview-box">
+          <h4>Preview (First few entries):</h4>
+          <table class="preview-table" id="preview-table">
+            <thead>
+              <tr>
+                <th>English</th>
+                <th>Tamil</th>
+              </tr>
+            </thead>
+            <tbody id="preview-body"></tbody>
+          </table>
+        </div>
+
+        <a id="download-btn" class="primary-btn download-btn" href="#" target="_blank">⬇️ Download File</a>
+      </section>
+    </main>
+
+    <footer>
+      <p>100% Offline · Zero Cloud Calls · Privacy Preserved</p>
+    </footer>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
