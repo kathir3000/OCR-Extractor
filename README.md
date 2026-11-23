@@ -38,13 +38,10 @@
 
 ## ⚙️ Prerequisites
 
-1. **Node.js (v18 or higher)**
-2. **Poppler (for PDF rasterization on Windows):**
-   - Download the latest Windows release from [poppler-windows](https://github.com/oschwartz10612/poppler-windows/releases).
-   - Extract to `C:\poppler` and add `C:\poppler\Library\bin` to your system `PATH`.
-   *(Note: Poppler is only needed for scanned PDFs. Pure image files like JPG/PNG do not require Poppler).*
-3. **Language Packs:**
-   - Download `eng.traineddata.gz` and `tam.traineddata.gz` into [`tessdata/`](./tessdata/) as described in `tessdata/README.md`.
+**Zero manual setup needed!** Everything is already pre-bundled:
+- ✅ **Node.js (v18+)** is the only requirement (already installed).
+- ✅ **Poppler binaries:** Pre-bundled via `pdf-poppler` (no manual Windows PATH setup needed).
+- ✅ **Language packs:** Pre-downloaded in `tessdata/` (`eng.traineddata.gz` and `tam.traineddata.gz`).
 
 ---
 
