@@ -8,7 +8,7 @@ import {
 import { APP_CONFIG } from '../utils/config.js';
 import { parsePageRange } from '../utils/page-range.js';
 import { detectPageTrack } from './track-detector.js';
-import { rasterizePdfPage } from './pdf-to-image.js';
+import { rasterizePdfPage, getPdfPageCount } from './pdf-to-image.js';
 import { preprocessImage } from './preprocessor.js';
 import { runOfflineOcr } from './ocr-engine.js';
 import { splitIntoColumns } from './column-splitter.js';
@@ -54,14 +54,16 @@ export async function runPipeline(
     }
   };
 
-  // Determine total pages
+  // Determine accurate total pages
   let totalDocPages = 1;
   if (isPdf) {
-    // For estimation or initial page count (assume 1 if not parsed, or determine via poppler/pdf)
-    totalDocPages = 10; // default cap for range parsing if unknown
+    totalDocPages = await getPdfPageCount(resolvedInput);
   }
 
   const targetPages = isPdf ? parsePageRange(options.pages, totalDocPages) : [1];
+  if (targetPages.length === 0) {
+    throw new Error(`No valid pages found in range "${options.pages}" for this ${totalDocPages}-page document.`);
+  }
   const pageResults: PageExtractionResult[] = [];
   let totalEntriesExtracted = 0;
 

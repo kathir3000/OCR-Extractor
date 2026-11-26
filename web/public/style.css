@@ -737,41 +737,102 @@ body {
   box-shadow: 0 0 12px rgba(236, 72, 153, 0.5);
 }
 
-/* Stepper */
+/* Enhanced 4-Stage Stepper */
 .pipeline-stepper {
   display: grid;
   grid-template-columns: repeat(4, 1fr);
   gap: 0.5rem;
+  position: relative;
+  margin-top: 0.5rem;
+}
+
+.stepper-line {
+  position: absolute;
+  top: 16px;
+  left: 12.5%;
+  right: 12.5%;
+  height: 2px;
+  background: #e2e8f0;
+  z-index: 0;
 }
 
 .step-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   text-align: center;
-  font-size: 0.78rem;
-  font-weight: 700;
-  color: var(--text-muted);
+  position: relative;
+  z-index: 1;
 }
 
-.step-dot {
-  width: 12px;
-  height: 12px;
+.step-icon-wrap {
+  width: 32px;
+  height: 32px;
   border-radius: 50%;
-  background: #cbd5e1;
-  margin: 0 auto 0.45rem;
-  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 0.45rem;
+  font-size: 0.85rem;
+  font-weight: 800;
+  border: 2px solid #cbd5e1;
+  background: #f8fafc;
+  color: #94a3b8;
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05);
 }
 
-.step-item.active .step-dot {
-  background: #6366f1;
-  box-shadow: 0 0 0 4px var(--primary-glow);
-  transform: scale(1.15);
+.step-num {
+  display: block;
 }
 
-.step-item.active {
-  color: #4f46e5;
+.step-check {
+  display: none;
+  font-size: 1rem;
+  line-height: 1;
 }
 
-.step-item.completed .step-dot {
-  background: #10b981;
+.step-name {
+  font-size: 0.78rem;
+  font-weight: 600;
+  color: #94a3b8;
+  transition: color 0.2s;
+}
+
+/* Active State */
+.step-item.active .step-icon-wrap {
+  background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+  border-color: #4f46e5;
+  color: #ffffff;
+  box-shadow: 0 0 0 4px rgba(99, 102, 241, 0.3), 0 4px 10px rgba(79, 70, 229, 0.35);
+  transform: scale(1.12);
+}
+
+.step-item.active .step-name {
+  color: #4338ca;
+  font-weight: 800;
+}
+
+/* Completed State */
+.step-item.completed .step-icon-wrap {
+  background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+  border-color: #10b981;
+  color: #ffffff;
+  box-shadow: 0 2px 8px rgba(16, 185, 129, 0.3);
+  transform: scale(1);
+}
+
+.step-item.completed .step-num {
+  display: none;
+}
+
+.step-item.completed .step-check {
+  display: block;
+}
+
+.step-item.completed .step-name {
+  color: #065f46;
+  font-weight: 700;
 }
 
 /* Results Panel */

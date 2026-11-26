@@ -25,13 +25,46 @@ document.addEventListener('DOMContentLoaded', () => {
   const progressPercent = document.getElementById('progress-percent');
   const progressStatus = document.getElementById('progress-status');
   const elapsedTimer = document.getElementById('elapsed-timer');
-  const stepItems = {
-    detecting: document.getElementById('step-detect'),
-    preprocessing: document.getElementById('step-enhance'),
-    ocr: document.getElementById('step-ocr'),
-    pairing: document.getElementById('step-pair'),
-    writing: document.getElementById('step-pair'),
+  const orderedSteps = [
+    document.getElementById('step-detect'),
+    document.getElementById('step-enhance'),
+    document.getElementById('step-ocr'),
+    document.getElementById('step-pair')
+  ];
+
+  const stageToStepIndex = {
+    detecting: 0,
+    rasterizing: 0,
+    preprocessing: 1,
+    ocr: 2,
+    pairing: 3,
+    writing: 3,
+    completed: 4
   };
+
+  function updateStepper(stage) {
+    const activeIdx = stageToStepIndex[stage] !== undefined ? stageToStepIndex[stage] : 0;
+    orderedSteps.forEach((el, idx) => {
+      if (!el) return;
+      if (idx < activeIdx) {
+        el.classList.remove('active');
+        el.classList.add('completed');
+      } else if (idx === activeIdx) {
+        el.classList.remove('completed');
+        el.classList.add('active');
+      } else {
+        el.classList.remove('active', 'completed');
+      }
+    });
+  }
+
+  function resetStepper() {
+    orderedSteps.forEach((el, idx) => {
+      if (!el) return;
+      el.classList.remove('active', 'completed');
+      if (idx === 0) el.classList.add('active');
+    });
+  }
 
   const resultCard = document.getElementById('result-card');
   const downloadBtn = document.getElementById('download-btn');
@@ -157,6 +190,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (!currentFile) return;
 
     extractBtn.disabled = true;
+    resetStepper();
     progressCard.classList.remove('hidden');
     resultCard.classList.add('hidden');
     progressBar.style.width = '5%';
@@ -184,9 +218,8 @@ document.addEventListener('DOMContentLoaded', () => {
           if (update.message) {
             progressStatus.textContent = update.message;
           }
-          if (update.stage && stepItems[update.stage]) {
-            Object.values(stepItems).forEach(el => el.classList.remove('active'));
-            stepItems[update.stage].classList.add('active');
+          if (update.stage) {
+            updateStepper(update.stage);
           }
         } catch {
           // ignore
@@ -221,6 +254,7 @@ document.addEventListener('DOMContentLoaded', () => {
         throw new Error(data.error || 'Extraction failed');
       }
 
+      updateStepper('completed');
       progressBar.style.width = '100%';
       progressPercent.textContent = '100%';
       progressStatus.textContent = 'Document successfully extracted!';
@@ -333,6 +367,7 @@ document.addEventListener('DOMContentLoaded', () => {
   restartBtn.addEventListener('click', () => {
     resultCard.classList.add('hidden');
     progressCard.classList.add('hidden');
+    resetStepper();
     resetFileSelection();
     window.scrollTo({ top: 0, behavior: 'smooth' });
   });
