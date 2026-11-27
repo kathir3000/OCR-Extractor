@@ -94,3 +94,9 @@ npm test
 | `npm start` | Runs compiled production server (`node dist/server.js`). Requires `npm run build` first. |
 | `npm test` | Runs entire Vitest suite once (`vitest run`) and exits. |
 | `npm run test:watch` | Runs Vitest in interactive watch mode, re-running tests on file saves. |
+
+---
+
+## 📄 License
+
+This project is licensed under the [MIT License](./LICENSE).
