@@ -13,12 +13,15 @@ import { preprocessImage } from './preprocessor.js';
 import { runOfflineOcr } from './ocr-engine.js';
 import { splitIntoColumns } from './column-splitter.js';
 import { pairEntries } from './entry-pairer.js';
-import { writeDocx } from '../writers/docx-writer.js';
-import { writeTxt } from '../writers/txt-writer.js';
-import { writeMd } from '../writers/md-writer.js';
-import { writeRtf } from '../writers/rtf-writer.js';
+import {
+  initJob,
+  savePageResult,
+  updateJobStatus,
+  writeOutputFromPages
+} from './job-store.js';
 
 export interface PipelineResult {
+  jobId: string;
   outputPath: string;
   totalPagesProcessed: number;
   totalEntriesExtracted: number;
@@ -64,131 +67,173 @@ export async function runPipeline(
   if (targetPages.length === 0) {
     throw new Error(`No valid pages found in range "${options.pages}" for this ${totalDocPages}-page document.`);
   }
+
+  const jobId = options.jobId || `job-${Date.now()}-${Math.round(Math.random() * 1e6)}`;
+  await initJob(
+    jobId,
+    options.originalName || path.basename(resolvedInput),
+    totalDocPages,
+    targetPages
+  );
+
   const pageResults: PageExtractionResult[] = [];
   let totalEntriesExtracted = 0;
 
-  for (let idx = 0; idx < targetPages.length; idx++) {
-    const pageNum = targetPages[idx];
-    const progressPercent = Math.round(((idx) / targetPages.length) * 100);
+  try {
+    for (let idx = 0; idx < targetPages.length; idx++) {
+      const pageNum = targetPages[idx];
+      const progressPercent = Math.round((idx / targetPages.length) * 100);
 
-    notify({
-      stage: 'detecting',
-      currentPage: pageNum,
-      totalPages: targetPages.length,
-      percent: progressPercent,
-      message: `Analyzing page ${pageNum}...`
-    });
-
-    const detection = await detectPageTrack(resolvedInput, pageNum, forceOcr);
-    let textItems: any[] = [];
-
-    if (detection.hasTextLayer) {
       notify({
         stage: 'detecting',
         currentPage: pageNum,
         totalPages: targetPages.length,
         percent: progressPercent,
-        message: `Extracting digital text layer from page ${pageNum}...`
+        message: `Analyzing page ${pageNum}...`
       });
-      const { extractTextLayerItems } = await import('./track-detector.js');
-      textItems = await extractTextLayerItems(resolvedInput, pageNum);
-    } else {
-      let pageImagePath = resolvedInput;
 
-      if (isPdf) {
+      const detection = await detectPageTrack(resolvedInput, pageNum, forceOcr);
+      let textItems: any[] = [];
+
+      if (detection.hasTextLayer) {
         notify({
-          stage: 'rasterizing',
+          stage: 'detecting',
           currentPage: pageNum,
           totalPages: targetPages.length,
           percent: progressPercent,
-          message: `Rasterizing page ${pageNum} at ${dpi} DPI...`
+          message: `Extracting digital text layer from page ${pageNum}...`
         });
-        pageImagePath = await rasterizePdfPage(resolvedInput, pageNum, APP_CONFIG.TEMP_DIR, { dpi });
-      }
+        const { extractTextLayerItems } = await import('./track-detector.js');
+        textItems = await extractTextLayerItems(resolvedInput, pageNum);
+      } else {
+        let pageImagePath = resolvedInput;
+        let rasterizedPath: string | null = null;
+        const preprocessedPath = path.join(APP_CONFIG.TEMP_DIR, `preprocessed-${jobId}-p${pageNum}.png`);
 
-      notify({
-        stage: 'preprocessing',
-        currentPage: pageNum,
-        totalPages: targetPages.length,
-        percent: progressPercent,
-        message: `Enhancing page ${pageNum} image...`
-      });
-      const preprocessedPath = path.join(APP_CONFIG.TEMP_DIR, `preprocessed-p${pageNum}.png`);
-      await preprocessImage(pageImagePath, preprocessedPath);
+        try {
+          if (isPdf) {
+            notify({
+              stage: 'rasterizing',
+              currentPage: pageNum,
+              totalPages: targetPages.length,
+              percent: progressPercent,
+              message: `Rasterizing page ${pageNum} at ${dpi} DPI...`
+            });
+            rasterizedPath = await rasterizePdfPage(resolvedInput, pageNum, APP_CONFIG.TEMP_DIR, { dpi });
+            pageImagePath = rasterizedPath;
+          }
 
-      notify({
-        stage: 'ocr',
-        currentPage: pageNum,
-        totalPages: targetPages.length,
-        percent: progressPercent,
-        message: `Running offline OCR (${lang}) on page ${pageNum}...`
-      });
-      textItems = await runOfflineOcr(preprocessedPath, {
-        lang,
-        onProgress: p => {
+          notify({
+            stage: 'preprocessing',
+            currentPage: pageNum,
+            totalPages: targetPages.length,
+            percent: progressPercent,
+            message: `Enhancing page ${pageNum} image...`
+          });
+          await preprocessImage(pageImagePath, preprocessedPath);
+
           notify({
             stage: 'ocr',
             currentPage: pageNum,
             totalPages: targetPages.length,
-            percent: Math.round(progressPercent + (p * (100 / targetPages.length))),
-            message: `Recognizing text on page ${pageNum} (${Math.round(p * 100)}%)...`
+            percent: progressPercent,
+            message: `Running offline OCR (${lang}) on page ${pageNum}...`
           });
+          textItems = await runOfflineOcr(preprocessedPath, {
+            lang,
+            onProgress: p => {
+              notify({
+                stage: 'ocr',
+                currentPage: pageNum,
+                totalPages: targetPages.length,
+                percent: Math.round(progressPercent + (p * (100 / targetPages.length))),
+                message: `Recognizing text on page ${pageNum} (${Math.round(p * 100)}%)...`
+              });
+            }
+          });
+        } finally {
+          // Clean up intermediate page images immediately to keep memory/disk low on large PDFs
+          if (rasterizedPath) {
+            await fs.unlink(rasterizedPath).catch(() => {});
+          }
+          await fs.unlink(preprocessedPath).catch(() => {});
         }
+      }
+
+      notify({
+        stage: 'pairing',
+        currentPage: pageNum,
+        totalPages: targetPages.length,
+        percent: progressPercent,
+        message: `Splitting columns and pairing entries on page ${pageNum}...`
+      });
+      const { leftBlocks, rightBlocks } = splitIntoColumns(textItems);
+      const pairing = pairEntries(leftBlocks, rightBlocks, pageNum);
+
+      const confidences = textItems
+        .map(i => i.confidence)
+        .filter((c): c is number => typeof c === 'number' && c > 0);
+      const avgConfidence = confidences.length > 0
+        ? Math.round(confidences.reduce((a, b) => a + b, 0) / confidences.length)
+        : (detection.hasTextLayer ? 100 : 85);
+
+      const qualityRating: 'high' | 'medium' | 'low' = avgConfidence >= 85
+        ? 'high'
+        : avgConfidence >= 70
+          ? 'medium'
+          : 'low';
+
+      const pageResult: PageExtractionResult = {
+        pageNumber: pageNum,
+        trackUsed: detection.track,
+        entries: pairing.pairedEntries,
+        unpairedBlocks: pairing.unpairedRight,
+        confidence: avgConfidence,
+        qualityRating
+      };
+
+      // Persist page immediately to disk before moving to next page
+      await savePageResult(jobId, pageResult);
+
+      pageResults.push(pageResult);
+      totalEntriesExtracted += pairing.pairedEntries.length;
+
+      const runningAvgConf = Math.round(
+        pageResults.reduce((acc, p) => acc + (p.confidence || 0), 0) / pageResults.length
+      );
+
+      notify({
+        stage: 'pairing',
+        currentPage: idx + 1,
+        totalPages: targetPages.length,
+        completedPagesCount: idx + 1,
+        entriesExtracted: totalEntriesExtracted,
+        averageConfidence: runningAvgConf,
+        percent: Math.round(((idx + 1) / targetPages.length) * 100),
+        message: `Completed page ${pageNum} (${idx + 1} of ${targetPages.length})`
       });
     }
 
-    notify({
-      stage: 'pairing',
-      currentPage: pageNum,
-      totalPages: targetPages.length,
-      percent: progressPercent,
-      message: `Splitting columns and pairing entries on page ${pageNum}...`
-    });
-    const { leftBlocks, rightBlocks } = splitIntoColumns(textItems);
-    const pairing = pairEntries(leftBlocks, rightBlocks, pageNum);
-
-    const confidences = textItems
-      .map(i => i.confidence)
-      .filter((c): c is number => typeof c === 'number' && c > 0);
-    const avgConfidence = confidences.length > 0
-      ? Math.round(confidences.reduce((a, b) => a + b, 0) / confidences.length)
-      : (detection.hasTextLayer ? 100 : 85);
-
-    const qualityRating: 'high' | 'medium' | 'low' = avgConfidence >= 85
-      ? 'high'
-      : avgConfidence >= 70
-        ? 'medium'
-        : 'low';
-
-    const pageResult: PageExtractionResult = {
-      pageNumber: pageNum,
-      trackUsed: detection.track,
-      entries: pairing.pairedEntries,
-      unpairedBlocks: pairing.unpairedRight,
-      confidence: avgConfidence,
-      qualityRating
-    };
-
-    pageResults.push(pageResult);
-    totalEntriesExtracted += pairing.pairedEntries.length;
+    await updateJobStatus(jobId, 'completed');
+  } catch (err) {
+    await updateJobStatus(jobId, 'failed').catch(() => {});
+    throw err;
   }
 
-  notify({
-    stage: 'writing',
-    currentPage: targetPages.length,
-    totalPages: targetPages.length,
-    percent: 95,
-    message: `Generating ${format.toUpperCase()} output file...`
-  });
+  if (!options.skipWrite) {
+    notify({
+      stage: 'writing',
+      currentPage: targetPages.length,
+      totalPages: targetPages.length,
+      percent: 95,
+      message: `Generating ${format.toUpperCase()} output file...`
+    });
 
-  if (format === 'docx') {
-    await writeDocx(pageResults, outputPath, { layout, preserveStyles });
-  } else if (format === 'md') {
-    await writeMd(pageResults, outputPath, { layout, preserveStyles });
-  } else if (format === 'rtf') {
-    await writeRtf(pageResults, outputPath, { layout, preserveStyles });
-  } else {
-    await writeTxt(pageResults, outputPath);
+    await writeOutputFromPages(pageResults, outputPath, {
+      format,
+      layout,
+      preserveStyles
+    });
   }
 
   notify({
@@ -196,11 +241,14 @@ export async function runPipeline(
     currentPage: targetPages.length,
     totalPages: targetPages.length,
     percent: 100,
-    message: `Successfully generated ${outputPath}`
+    message: options.skipWrite
+      ? 'Extraction complete! Ready to export in any format.'
+      : `Successfully generated ${outputPath}`
   });
 
   return {
-    outputPath,
+    jobId,
+    outputPath: options.skipWrite ? '' : outputPath,
     totalPagesProcessed: targetPages.length,
     totalEntriesExtracted,
     pages: pageResults

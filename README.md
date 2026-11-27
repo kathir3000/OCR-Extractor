@@ -66,11 +66,31 @@ npx tsx src/cli.ts scan.jpg -f docx
 
 ### 3. Run Web UI
 ```bash
+# Run once (manual restart needed for backend changes)
 npm run dev:web
+
+# Run with auto-restart on backend code changes (built-in watch via tsx, like nodemon)
+npm run dev:web:watch
 ```
 Open `http://localhost:3000` in your web browser. Drag and drop any PDF or image file, select page range and format, and click **Start Extraction**.
+
+> **Note:** Frontend edits (`web/public/*`) only need a browser refresh. Backend edits (`src/*`) auto-restart when using `npm run dev:web:watch`.
 
 ### 4. Run Unit Tests
 ```bash
 npm test
 ```
+
+---
+
+## 📜 Available Scripts
+
+| Command | Description |
+| :--- | :--- |
+| `npm run build` | Compiles TypeScript (`src/`) into JavaScript (`dist/`). Needed before `npm start` or global `ocr-extract` CLI. |
+| `npm run dev:cli -- <file> [options]` | Runs CLI directly from TypeScript source via `tsx` without building `dist/`. |
+| `npm run dev:web` | Starts Express Web UI server directly from TypeScript source (`src/server.ts`). |
+| `npm run dev:web:watch` | Same as `dev:web`, plus watches `src/` and auto-restarts on file changes (replaces `nodemon`). |
+| `npm start` | Runs compiled production server (`node dist/server.js`). Requires `npm run build` first. |
+| `npm test` | Runs entire Vitest suite once (`vitest run`) and exits. |
+| `npm run test:watch` | Runs Vitest in interactive watch mode, re-running tests on file saves. |

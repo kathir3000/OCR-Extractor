@@ -21,6 +21,8 @@ document.addEventListener('DOMContentLoaded', () => {
   const extractBtn = document.getElementById('extract-btn');
 
   const progressCard = document.getElementById('progress-card');
+  const progressIcon = document.getElementById('progress-icon');
+  const progressTitle = document.getElementById('progress-title');
   const progressBar = document.getElementById('progress-bar');
   const progressPercent = document.getElementById('progress-percent');
   const progressStatus = document.getElementById('progress-status');
@@ -73,20 +75,118 @@ document.addEventListener('DOMContentLoaded', () => {
   const statPages = document.getElementById('stat-pages');
   const statEntries = document.getElementById('stat-entries');
   const statConfidence = document.getElementById('stat-confidence');
-  const statFormat = document.getElementById('stat-format');
   const qualityPill = document.getElementById('quality-pill');
   const previewBody = document.getElementById('preview-body');
   const rawPreviewContent = document.getElementById('raw-preview-content');
   const previewSearch = document.getElementById('preview-search');
+  const previewCountLabel = document.getElementById('preview-count-label');
   const previewTabs = document.querySelectorAll('.preview-tab');
+  const historyBar = document.getElementById('history-bar');
+  const jobHistorySelect = document.getElementById('job-history-select');
 
   let currentFile = null;
+  let currentJobId = null;
   let timerInterval = null;
   let startTime = null;
   let rawExtractedText = '';
   let entriesData = [];
 
-  // 1. File Selection & Drag-and-Drop
+  function updateDownloadLink() {
+    if (!currentJobId) return;
+    const fmt = formatSelect.value || 'docx';
+    const layout = layoutSelect.value || 'table';
+    const styles = preserveStyles.checked ? 'true' : 'false';
+    downloadBtn.href = `/api/export/${encodeURIComponent(currentJobId)}?format=${encodeURIComponent(fmt)}&layout=${encodeURIComponent(layout)}&preserveStyles=${styles}`;
+    downloadBtn.removeAttribute('download');
+    downloadBtn.querySelector('span').textContent = `Download ${fmt.toUpperCase()}`;
+  }
+
+  function showCompletedResults(data, statusMessage) {
+    progressCard.classList.remove('hidden');
+    updateStepper('completed');
+    progressIcon.className = 'progress-done-icon';
+    progressIcon.textContent = '✓';
+    progressTitle.textContent = 'Extraction Complete';
+    progressBar.style.width = '100%';
+    progressPercent.textContent = '100%';
+    progressStatus.textContent = statusMessage || 'Document successfully extracted!';
+
+    currentJobId = data.jobId;
+    statPages.textContent = `${data.totalPagesProcessed} / ${data.totalPagesProcessed}`;
+    statEntries.textContent = data.totalEntriesExtracted;
+    statConfidence.textContent = `${data.averageConfidence}%`;
+
+    qualityPill.textContent = `${data.qualityRating} Quality (${data.averageConfidence}%)`;
+    qualityPill.className = `badge ${data.qualityRating === 'High' ? 'badge-success' : 'badge-warning'}`;
+
+    entriesData = data.preview || [];
+    if (previewCountLabel) {
+      if (entriesData.length < data.totalEntriesExtracted) {
+        previewCountLabel.textContent = `Showing first ${entriesData.length} of ${data.totalEntriesExtracted} entries`;
+      } else {
+        previewCountLabel.textContent = `Showing all ${entriesData.length} entries`;
+      }
+    }
+    renderTable(entriesData);
+
+    rawExtractedText = entriesData.map(e => `${e.english}\n${e.tamil}\n---`).join('\n\n');
+    rawPreviewContent.textContent = rawExtractedText;
+
+    updateDownloadLink();
+
+    resultCard.classList.remove('hidden');
+    resultCard.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  async function loadJobHistory() {
+    if (!historyBar || !jobHistorySelect) return;
+    try {
+      const res = await fetch('/api/jobs');
+      if (!res.ok) return;
+      const { jobs } = await res.json();
+      if (!jobs || jobs.length === 0) {
+        historyBar.classList.add('hidden');
+        return;
+      }
+
+      jobHistorySelect.innerHTML = '<option value="">-- Select a saved extraction to export --</option>';
+      jobs.forEach(job => {
+        const opt = document.createElement('option');
+        opt.value = job.jobId;
+        const dt = new Date(job.createdAt);
+        const timeStr = isNaN(dt.getTime())
+          ? ''
+          : dt.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+        const statusTag = job.status !== 'completed' ? ' (partial)' : '';
+        opt.textContent = `${job.originalName} · ${job.completedPagesCount}/${job.totalTargetPages} pages${statusTag} · ${timeStr}`;
+        jobHistorySelect.appendChild(opt);
+      });
+      historyBar.classList.remove('hidden');
+    } catch {
+      // ignore history fetch errors
+    }
+  }
+
+  if (jobHistorySelect) {
+    jobHistorySelect.addEventListener('change', async (e) => {
+      const selectedJobId = e.target.value;
+      if (!selectedJobId) return;
+      try {
+        const res = await fetch(`/api/jobs/${encodeURIComponent(selectedJobId)}`);
+        const data = await res.json();
+        if (!res.ok) {
+          throw new Error(data.error || 'Failed to load job');
+        }
+        clearInterval(timerInterval);
+        elapsedTimer.textContent = 'Saved';
+        showCompletedResults(data, `Loaded saved extraction: ${data.originalName}`);
+      } catch (err) {
+        alert(`Error loading saved job: ${err.message}`);
+      }
+    });
+  }
+
+  loadJobHistory();
   dropZone.addEventListener('click', (e) => {
     if (e.target.closest('#remove-file-btn')) return;
     if (!currentFile) fileInput.click();
@@ -171,6 +271,7 @@ document.addEventListener('DOMContentLoaded', () => {
       formatTiles.forEach(t => t.classList.remove('active'));
       tile.classList.add('active');
       formatSelect.value = tile.dataset.format;
+      updateDownloadLink();
     });
   });
 
@@ -182,8 +283,13 @@ document.addEventListener('DOMContentLoaded', () => {
       const radio = opt.querySelector('input[type="radio"]');
       radio.checked = true;
       layoutSelect.value = radio.value;
+      updateDownloadLink();
     });
   });
+
+  if (preserveStyles) {
+    preserveStyles.addEventListener('change', updateDownloadLink);
+  }
 
   // 5. Start Extraction
   extractBtn.addEventListener('click', async () => {
@@ -193,15 +299,23 @@ document.addEventListener('DOMContentLoaded', () => {
     resetStepper();
     progressCard.classList.remove('hidden');
     resultCard.classList.add('hidden');
+    progressIcon.className = 'spinner-pulse';
+    progressIcon.textContent = '';
+    progressTitle.textContent = 'Processing Document';
     progressBar.style.width = '5%';
     progressPercent.textContent = '5%';
     progressStatus.textContent = 'Initializing extraction pipeline...';
+    statPages.textContent = '0 / --';
+    statEntries.textContent = '0';
+    statConfidence.textContent = '--';
+    qualityPill.classList.add('hidden');
 
     // Start timer
     startTime = Date.now();
     timerInterval = setInterval(updateTimer, 1000);
 
     const jobId = `job-${Date.now()}-${Math.round(Math.random() * 1e6)}`;
+    let donePagesCount = 0;
 
     // Real-time SSE progress
     let eventSource = null;
@@ -220,6 +334,18 @@ document.addEventListener('DOMContentLoaded', () => {
           }
           if (update.stage) {
             updateStepper(update.stage);
+          }
+          if (update.completedPagesCount !== undefined) {
+            donePagesCount = update.completedPagesCount;
+          }
+          if (update.totalPages !== undefined) {
+            statPages.textContent = `${donePagesCount} / ${update.totalPages}`;
+          }
+          if (update.entriesExtracted !== undefined) {
+            statEntries.textContent = update.entriesExtracted;
+          }
+          if (update.averageConfidence !== undefined) {
+            statConfidence.textContent = `${update.averageConfidence}%`;
           }
         } catch {
           // ignore
@@ -254,34 +380,12 @@ document.addEventListener('DOMContentLoaded', () => {
         throw new Error(data.error || 'Extraction failed');
       }
 
-      updateStepper('completed');
-      progressBar.style.width = '100%';
-      progressPercent.textContent = '100%';
-      progressStatus.textContent = 'Document successfully extracted!';
-
-      // Populate Metrics
-      statPages.textContent = data.totalPagesProcessed;
-      statEntries.textContent = data.totalEntriesExtracted;
-      statConfidence.textContent = `${data.averageConfidence}%`;
-      statFormat.textContent = formatSelect.value.toUpperCase();
-
-      qualityPill.textContent = `${data.qualityRating} Quality (${data.averageConfidence}%)`;
-      qualityPill.className = `badge ${data.qualityRating === 'High' ? 'badge-success' : 'badge-warning'}`;
-
-      // Populate Previews
-      entriesData = data.preview || [];
-      renderTable(entriesData);
-
-      // Raw text representation
-      rawExtractedText = entriesData.map(e => `${e.english}\n${e.tamil}\n---`).join('\n\n');
-      rawPreviewContent.textContent = rawExtractedText;
-
-      downloadBtn.href = data.downloadUrl;
-      downloadBtn.querySelector('span').textContent = `Download ${formatSelect.value.toUpperCase()}`;
-
-      resultCard.classList.remove('hidden');
-      resultCard.scrollIntoView({ behavior: 'smooth' });
+      showCompletedResults(data, 'Document successfully extracted!');
+      loadJobHistory();
     } catch (err) {
+      progressIcon.className = 'progress-error-icon';
+      progressIcon.textContent = '!';
+      progressTitle.textContent = 'Extraction Failed';
       alert(`Error: ${err.message}`);
       progressStatus.textContent = `Failed: ${err.message}`;
     } finally {

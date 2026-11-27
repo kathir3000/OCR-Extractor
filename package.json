@@ -12,6 +12,7 @@
     "build": "tsc",
     "dev:cli": "tsx src/cli.ts",
     "dev:web": "tsx src/server.ts",
+    "dev:web:watch": "tsx watch src/server.ts",
     "start": "node dist/server.js",
     "test": "vitest run",
     "test:watch": "vitest"

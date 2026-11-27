@@ -73,6 +73,17 @@
           </div>
         </div>
 
+        <!-- Saved Job History Bar (hidden when no previous jobs exist) -->
+        <div class="history-bar hidden" id="history-bar">
+          <div class="history-bar-label">
+            <span class="history-icon">🕒</span>
+            <span>Recent Extractions</span>
+          </div>
+          <select id="job-history-select" class="history-select" aria-label="Load previous extraction">
+            <option value="">-- Select a saved extraction to export --</option>
+          </select>
+        </div>
+
         <!-- Controls Grid -->
         <div class="controls-container">
           <!-- Page Range -->
@@ -88,88 +99,22 @@
             <input type="text" id="pages-input" class="text-input" placeholder="e.g. 1-5, 8, 12-15" value="all">
           </div>
 
-          <!-- Format Selector Tiles -->
+          <!-- Extraction Engine Options -->
           <div class="control-group">
-            <label>Output Format</label>
-            <div class="format-tiles" id="format-tiles">
-              <div class="tile active" data-format="docx">
-                <span class="tile-icon">📘</span>
-                <span class="tile-label">DOCX</span>
-                <span class="tile-desc">Word Table</span>
+            <label>Extraction Engine</label>
+            <label class="toggle-card" for="force-ocr">
+              <div class="toggle-card-info">
+                <div class="toggle-icon-wrap bg-amber">🔍</div>
+                <div class="toggle-text-wrap">
+                  <span class="toggle-card-title">Force OCR Mode</span>
+                  <span class="toggle-card-desc">Scan pixels even if text layer exists</span>
+                </div>
               </div>
-              <div class="tile" data-format="txt">
-                <span class="tile-icon">📄</span>
-                <span class="tile-label">TXT</span>
-                <span class="tile-desc">Plain Text</span>
+              <div class="switch-wrap">
+                <input type="checkbox" id="force-ocr">
+                <span class="switch-slider"></span>
               </div>
-              <div class="tile" data-format="md">
-                <span class="tile-icon">📝</span>
-                <span class="tile-label">MD</span>
-                <span class="tile-desc">Markdown</span>
-              </div>
-              <div class="tile" data-format="rtf">
-                <span class="tile-icon">📑</span>
-                <span class="tile-label">RTF</span>
-                <span class="tile-desc">Rich Text</span>
-              </div>
-            </div>
-            <input type="hidden" id="format-select" value="docx">
-          </div>
-
-          <!-- Layout Mode Selection -->
-          <div class="control-group">
-            <label>Layout Style</label>
-            <div class="layout-toggle">
-              <label class="layout-option active">
-                <input type="radio" name="layout-mode" value="table" checked>
-                <div class="layout-content">
-                  <span class="layout-title">Two-Column Table</span>
-                  <span class="layout-sub">Side-by-side English ↔ Tamil alignment</span>
-                </div>
-              </label>
-              <label class="layout-option">
-                <input type="radio" name="layout-mode" value="sequential">
-                <div class="layout-content">
-                  <span class="layout-title">Sequential Interleaved</span>
-                  <span class="layout-sub">Alternating term and definition paragraphs</span>
-                </div>
-              </label>
-            </div>
-            <input type="hidden" id="layout-select" value="table">
-          </div>
-
-          <!-- Advanced Options (Toggle Cards) -->
-          <div class="control-group">
-            <label>Advanced Engine Options</label>
-            <div class="toggle-cards-grid">
-              <label class="toggle-card" for="preserve-styles">
-                <div class="toggle-card-info">
-                  <div class="toggle-icon-wrap bg-violet">✨</div>
-                  <div class="toggle-text-wrap">
-                    <span class="toggle-card-title">Preserve Formatting</span>
-                    <span class="toggle-card-desc">Bold headwords &amp; italic citations</span>
-                  </div>
-                </div>
-                <div class="switch-wrap">
-                  <input type="checkbox" id="preserve-styles" checked>
-                  <span class="switch-slider"></span>
-                </div>
-              </label>
-
-              <label class="toggle-card" for="force-ocr">
-                <div class="toggle-card-info">
-                  <div class="toggle-icon-wrap bg-amber">🔍</div>
-                  <div class="toggle-text-wrap">
-                    <span class="toggle-card-title">Force OCR Mode</span>
-                    <span class="toggle-card-desc">Scan pixels even if text layer exists</span>
-                  </div>
-                </div>
-                <div class="switch-wrap">
-                  <input type="checkbox" id="force-ocr">
-                  <span class="switch-slider"></span>
-                </div>
-              </label>
-            </div>
+            </label>
           </div>
         </div>
 
@@ -186,9 +131,9 @@
       <section id="progress-card" class="card progress-panel hidden">
         <div class="progress-header">
           <div class="progress-title-wrap">
-            <div class="spinner-pulse"></div>
+            <div id="progress-icon" class="spinner-pulse"></div>
             <div>
-              <h3>Processing Document</h3>
+              <h3 id="progress-title">Processing Document</h3>
               <p id="progress-status" class="progress-subtitle">Initializing pipeline...</p>
             </div>
           </div>
@@ -234,66 +179,142 @@
             <span class="step-name">Pair &amp; Write</span>
           </div>
         </div>
+
+        <!-- Live Extraction Metrics (Shown during & after extraction) -->
+        <div class="progress-metrics-wrap">
+          <div class="progress-metrics-header">
+            <span class="progress-metrics-title">Live Extraction Summary</span>
+            <span class="badge hidden" id="quality-pill"></span>
+          </div>
+          <div class="metric-row metric-row-compact">
+            <div class="metric-card">
+              <span class="metric-label">Pages Processed</span>
+              <span class="metric-value" id="stat-pages">0 / --</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Paired Entries</span>
+              <span class="metric-value" id="stat-entries">0</span>
+            </div>
+            <div class="metric-card">
+              <span class="metric-label">Avg OCR Confidence</span>
+              <span class="metric-value" id="stat-confidence">--</span>
+            </div>
+          </div>
+        </div>
       </section>
 
-      <!-- Results & Preview Section -->
+      <!-- Card B: Export & Preview Section -->
       <section id="result-card" class="card result-panel hidden">
-        <div class="result-header">
-          <div>
-            <div class="result-badge-wrap">
-              <span class="badge badge-success">Extraction Complete</span>
-              <span class="badge" id="quality-pill">High Quality (91%)</span>
+        <!-- Card B Section 1: Export & Formatting Options -->
+        <div class="export-panel">
+          <div class="export-panel-header">
+            <h3>Export &amp; Formatting Options</h3>
+            <span class="export-hint">Switch format, layout, or styling anytime &amp; download instantly</span>
+          </div>
+          <div class="controls-grid export-controls-grid">
+            <div class="control-group">
+              <label>Output Format</label>
+              <div class="format-tiles" id="format-tiles">
+                <div class="tile active" data-format="docx">
+                  <span class="tile-icon">📘</span>
+                  <span class="tile-label">DOCX</span>
+                  <span class="tile-desc">Word Table</span>
+                </div>
+                <div class="tile" data-format="txt">
+                  <span class="tile-icon">📄</span>
+                  <span class="tile-label">TXT</span>
+                  <span class="tile-desc">Plain Text</span>
+                </div>
+                <div class="tile" data-format="md">
+                  <span class="tile-icon">📝</span>
+                  <span class="tile-label">MD</span>
+                  <span class="tile-desc">Markdown</span>
+                </div>
+                <div class="tile" data-format="rtf">
+                  <span class="tile-icon">📑</span>
+                  <span class="tile-label">RTF</span>
+                  <span class="tile-desc">Rich Text</span>
+                </div>
+              </div>
+              <input type="hidden" id="format-select" value="docx">
             </div>
-            <h2>Extracted Results</h2>
-          </div>
-          <div class="result-actions">
-            <a id="download-btn" class="btn-download" href="#" target="_blank">
-              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                <polyline points="7 10 12 15 17 10"></polyline>
-                <line x1="12" y1="15" x2="12" y2="3"></line>
-              </svg>
-              <span>Download File</span>
-            </a>
-            <button type="button" class="btn-secondary" id="copy-all-btn">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
-                <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
-              </svg>
-              <span>Copy All</span>
-            </button>
+
+            <div class="control-group">
+              <label>Layout Style</label>
+              <div class="layout-toggle">
+                <label class="layout-option active">
+                  <input type="radio" name="layout-mode" value="table" checked>
+                  <div class="layout-content">
+                    <span class="layout-title">Two-Column Table</span>
+                    <span class="layout-sub">Side-by-side English ↔ Tamil alignment</span>
+                  </div>
+                </label>
+                <label class="layout-option">
+                  <input type="radio" name="layout-mode" value="sequential">
+                  <div class="layout-content">
+                    <span class="layout-title">Sequential Interleaved</span>
+                    <span class="layout-sub">Alternating term and definition paragraphs</span>
+                  </div>
+                </label>
+              </div>
+              <input type="hidden" id="layout-select" value="table">
+            </div>
+
+            <div class="control-group">
+              <label>Document Styling</label>
+              <label class="toggle-card" for="preserve-styles">
+                <div class="toggle-card-info">
+                  <div class="toggle-icon-wrap bg-violet">✨</div>
+                  <div class="toggle-text-wrap">
+                    <span class="toggle-card-title">Preserve Formatting</span>
+                    <span class="toggle-card-desc">Bold headwords &amp; italic citations</span>
+                  </div>
+                </div>
+                <div class="switch-wrap">
+                  <input type="checkbox" id="preserve-styles" checked>
+                  <span class="switch-slider"></span>
+                </div>
+              </label>
+            </div>
           </div>
         </div>
 
-        <!-- Metric Badges -->
-        <div class="metric-row">
-          <div class="metric-card">
-            <span class="metric-label">Pages Processed</span>
-            <span class="metric-value" id="stat-pages">0</span>
+        <!-- Card B Section 2: Preview & Download -->
+        <div class="preview-section-header">
+          <div>
+            <h3>Preview &amp; Download</h3>
+            <span class="preview-section-sub">Inspect extracted pairs below or download full document</span>
           </div>
-          <div class="metric-card">
-            <span class="metric-label">Paired Entries</span>
-            <span class="metric-value" id="stat-entries">0</span>
-          </div>
-          <div class="metric-card">
-            <span class="metric-label">Avg OCR Confidence</span>
-            <span class="metric-value" id="stat-confidence">0%</span>
-          </div>
-          <div class="metric-card">
-            <span class="metric-label">Output Format</span>
-            <span class="metric-value text-accent" id="stat-format">DOCX</span>
-          </div>
+          <a id="download-btn" class="btn-download" href="#" target="_blank">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <line x1="12" y1="15" x2="12" y2="3"></line>
+            </svg>
+            <span>Download File</span>
+          </a>
         </div>
 
-        <!-- Interactive Preview -->
         <div class="preview-container">
           <div class="preview-toolbar">
-            <div class="preview-tabs">
-              <button class="preview-tab active" data-tab="table">Table View</button>
-              <button class="preview-tab" data-tab="raw">Raw Text</button>
+            <div class="preview-tabs-wrap">
+              <div class="preview-tabs">
+                <button class="preview-tab active" data-tab="table">Table Preview</button>
+                <button class="preview-tab" data-tab="raw">Raw Preview</button>
+              </div>
+              <span class="preview-count-badge" id="preview-count-label">Preview</span>
             </div>
-            <div class="search-box">
-              <input type="text" id="preview-search" placeholder="Filter entries...">
+            <div class="preview-toolbar-right">
+              <div class="search-box">
+                <input type="text" id="preview-search" placeholder="Filter preview entries...">
+              </div>
+              <button type="button" class="btn-secondary btn-compact" id="copy-all-btn" title="Copy preview entries to clipboard">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                  <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                </svg>
+                <span>Copy Preview</span>
+              </button>
             </div>
           </div>
 

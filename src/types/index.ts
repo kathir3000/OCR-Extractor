@@ -60,6 +60,9 @@ export interface ExtractionOptions {
   forceOcr?: boolean;
   layout?: 'table' | 'sequential';
   output?: string;
+  jobId?: string;
+  originalName?: string;
+  skipWrite?: boolean;
   onProgress?: (progress: ProgressUpdate) => void;
 }
 
@@ -67,6 +70,9 @@ export interface ProgressUpdate {
   stage: 'detecting' | 'rasterizing' | 'preprocessing' | 'ocr' | 'pairing' | 'writing' | 'completed';
   currentPage: number;
   totalPages: number;
+  completedPagesCount?: number;
+  entriesExtracted?: number;
+  averageConfidence?: number;
   percent: number;
   message: string;
 }

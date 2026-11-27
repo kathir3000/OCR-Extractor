@@ -64,21 +64,47 @@ describe('Express Server Web Endpoints (Phase 3)', () => {
     const extractJson = await extractRes.json();
 
     expect(extractJson.success).toBe(true);
+    expect(extractJson.jobId).toBeDefined();
     expect(extractJson.downloadUrl).toBeDefined();
+    expect(extractJson.downloadFileName).toMatch(/^sample-page-1_p1_two-column_\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}\.txt$/);
     expect(extractJson.preview.length).toBeGreaterThan(0);
     expect(extractJson.totalEntriesExtracted).toBeGreaterThan(0);
 
-    // Verify download endpoint
+    // Verify on-demand export endpoint (TXT)
     const downloadRes = await fetch(`${baseUrl}${extractJson.downloadUrl}`);
     expect(downloadRes.status).toBe(200);
+    const contentDisposition = downloadRes.headers.get('content-disposition') || '';
+    expect(contentDisposition).toContain('sample-page-1_p1_two-column_');
+    expect(contentDisposition).toContain('.txt');
     const downloadedText = await downloadRes.text();
     expect(downloadedText).toContain('=== Page 1');
     expect(downloadedText).toContain('OCR Quality:');
     expect(downloadedText.toLowerCase()).toContain('baby');
 
-    // Cleanup generated file
-    if (extractJson.outputPath) {
-      await fs.unlink(extractJson.outputPath).catch(() => {});
-    }
+    // Verify instant re-export to MD sequential without re-running OCR
+    const mdRes = await fetch(`${baseUrl}/api/export/${extractJson.jobId}?format=md&layout=sequential&preserveStyles=false`);
+    expect(mdRes.status).toBe(200);
+    const mdDisposition = mdRes.headers.get('content-disposition') || '';
+    expect(mdDisposition).toContain('sample-page-1_p1_single-column_');
+    expect(mdDisposition).toContain('.md');
+    const mdText = await mdRes.text();
+    expect(mdText).toContain('## Page 1');
+
+    // Verify job history listing and job reload endpoints
+    const jobsRes = await fetch(`${baseUrl}/api/jobs`);
+    expect(jobsRes.status).toBe(200);
+    const jobsJson = await jobsRes.json();
+    expect(Array.isArray(jobsJson.jobs)).toBe(true);
+    expect(jobsJson.jobs.some((j: any) => j.jobId === extractJson.jobId)).toBe(true);
+
+    const jobDetailRes = await fetch(`${baseUrl}/api/jobs/${extractJson.jobId}`);
+    expect(jobDetailRes.status).toBe(200);
+    const jobDetailJson = await jobDetailRes.json();
+    expect(jobDetailJson.jobId).toBe(extractJson.jobId);
+    expect(jobDetailJson.totalEntriesExtracted).toBe(extractJson.totalEntriesExtracted);
+
+    // Cleanup job directory
+    const { getJobDir } = await import('../src/core/job-store.js');
+    await fs.rm(getJobDir(extractJson.jobId), { recursive: true, force: true }).catch(() => {});
   }, 60000);
 });
